@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  phone        String?
+  role         String // worker | host
+  verified     Boolean   @default(false) // MOCK host verification (KYC)
+  createdAt    DateTime  @default(now())
+  spaces       Space[]
+  bookings     Booking[]
+  reviews      Review[]
+}
+
+model Space {
+  id           String    @id @default(cuid())
+  hostId       String
+  host         User      @relation(fields: [hostId], references: [id])
+  title        String
+  description  String    @default("")
+  type         String // hot_desk | dedicated_desk | private_cabin | meeting_room | home_office
+  city         String
+  area         String
+  address      String
+  photos       String    @default("[]") // JSON array of URLs
+  amenities    String    @default("[]") // JSON array of amenity keys
+  wifiMbps     Int       @default(0)
+  capacity     Int       @default(1)
+  priceHourly  Int? // INR
+  priceDaily   Int?
+  priceMonthly Int?
+  openTime     String    @default("09:00")
+  closeTime    String    @default("19:00")
+  rules        String    @default("")
+  secure       Boolean   @default(false) // secure / private network & access
+  autoAccept   Boolean   @default(true)
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  bookings     Booking[]
+  reviews      Review[]
+}
+
+model Booking {
+  id            String   @id @default(cuid())
+  spaceId       String
+  space         Space    @relation(fields: [spaceId], references: [id])
+  workerId      String
+  worker        User     @relation(fields: [workerId], references: [id])
+  bookingType   String // hourly | daily | monthly
+  start         DateTime
+  end           DateTime
+  seats         Int      @default(1)
+  units         Int      @default(1) // hours / days / months
+  amount        Int
+  status        String // pending | confirmed | declined | cancelled | completed
+  paymentStatus String   @default("paid") // paid | refunded
+  paymentRef    String
+  checkInCode   String   @unique
+  checkedInAt   DateTime?
+  note          String   @default("")
+  createdAt     DateTime @default(now())
+  review        Review?
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  bookingId String   @unique
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  spaceId   String
+  space     Space    @relation(fields: [spaceId], references: [id])
+  workerId  String
+  worker    User     @relation(fields: [workerId], references: [id])
+  rating    Int
+  comment   String   @default("")
+  createdAt DateTime @default(now())
+}
